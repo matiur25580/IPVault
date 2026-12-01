@@ -37,6 +37,16 @@ IPVault is designed for corporate legal teams, IP counsel, innovation leaders an
 - Evidence metadata references to an external vault with MIME allowlist, 25 MB declared-size cap and SHA-256 checksum; no file bytes are uploaded.
 - Risk-ranked legal matter workspace and metrics for open/high-risk cases and overdue tasks.
 
+### M5 — Portfolio health and strategic intelligence
+- Tenant-scoped portfolio intelligence combines asset lifecycle, renewal timing, jurisdiction coverage, active licensing and open legal exposure.
+- Deterministic 0–100 asset health score with component breakdown and strong/stable/watch/critical bands.
+- Portfolio summary includes health distribution and average score; no machine-learning or valuation claim.
+
+### M6 — Portfolio governance reviews
+- Create organization-scoped review cycles with unique codes, due dates, scope and a fixed asset snapshot.
+- Record retain/monetize/strengthen/abandon decisions with mandatory rationale and append-only decision events.
+- Controlled draft → active → completed/cancelled lifecycle; completion requires a decision for every asset.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 1. Copy `.env.example` to `.env` and set a unique high-entropy `JWT_SECRET` (at least 32 characters).
@@ -51,4 +61,4 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 ## Scope boundaries
 Dashboard figures from M1 are illustrative. M2 establishes identity and the IP asset master; it does not yet implement document/evidence storage, legal status verification, licence agreements, royalty accounting, renewal execution, infringement matters or external patent/trademark registry integrations. No deployment is included. Legal status, ownership and deadlines must be verified by qualified IP counsel.
 
-See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
+See `docs/m5-m6-portfolio-intelligence-governance.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
