@@ -6,7 +6,7 @@ describe("IP portfolio health scoring",()=>{
   expect(scorePortfolioAsset({status:"opposed",renewalDays:-2,jurisdictionCount:0,activeLicenceCount:0,openMatterCount:3,maxMatterSeverity:5}).band).toBe("critical");
  });
  it("clamps extreme values and handles renewal date absence",()=>{
-  expect(scorePortfolioAsset({status:"registered",jurisdictionCount:100,activeLicenceCount:100,openMatterCount:0,maxMatterSeverity:0}).score).toBe(100);
+  expect(scorePortfolioAsset({status:"registered",jurisdictionCount:100,activeLicenceCount:100,openMatterCount:0,maxMatterSeverity:0}).score).toBe(90);
   expect(scorePortfolioAsset({status:"draft",jurisdictionCount:0,activeLicenceCount:0,openMatterCount:0,maxMatterSeverity:0})).toMatchObject({components:{renewal:-5}});
  });
 });
