@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
-import LicensingWorkspace from "./LicensingWorkspace.js";\nimport LegalMattersWorkspace from "./LegalMattersWorkspace.js";
+import LicensingWorkspace from "./LicensingWorkspace.js";
+import LegalMattersWorkspace from "./LegalMattersWorkspace.js";
 type User={id:string;name:string;email:string;role:string};type Organization={id:string;name:string};
 type Asset={_id:string;assetCode:string;title:string;type:string;description:string;ownerName:string;creators:string[];businessUnit:string;jurisdictions:string[];applicationNumber:string;registrationNumber:string;filedAt?:string|null;registeredAt?:string|null;renewalDueAt?:string|null;status:string;confidentiality:string};
 type Dashboard={metrics:{total:number;patents:number;trademarks:number;copyrights:number;designs:number;tradeSecrets:number;registered:number;renewalsDue:number};recentActivity:Array<{_id:string;action:string;resourceType:string;details?:{title?:string;assetCode?:string};at:string}>};
