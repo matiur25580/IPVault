@@ -1,0 +1,6 @@
+import {describe,expect,it} from "vitest";import {isAllowedAssetTransition,isValidAssetCode} from "./routes/ip.js";
+describe("IPVault M2 portfolio invariants",()=>{
+ it("accepts bounded asset reference codes",()=>{expect(isValidAssetCode("PT-2026-001")).toBe(true);expect(isValidAssetCode("A")).toBe(false);expect(isValidAssetCode("IP CODE")).toBe(false);expect(isValidAssetCode("X".repeat(25))).toBe(false);});
+ it("guards filing and examination lifecycle",()=>{expect(isAllowedAssetTransition("draft","filed")).toBe(true);expect(isAllowedAssetTransition("filed","under_review")).toBe(true);expect(isAllowedAssetTransition("under_review","registered")).toBe(true);expect(isAllowedAssetTransition("draft","registered")).toBe(false);});
+ it("makes abandoned and expired assets terminal",()=>{expect(isAllowedAssetTransition("abandoned","filed")).toBe(false);expect(isAllowedAssetTransition("expired","registered")).toBe(false);expect(isAllowedAssetTransition("registered","expired")).toBe(true);});
+});

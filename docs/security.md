@@ -1,5 +1,6 @@
 # Security baseline
 
+## M1 controls
 - Helmet provides baseline HTTP security headers.
 - CORS is restricted to the configured client origin.
 - JSON request bodies are capped at 1 MB.
@@ -7,5 +8,14 @@
 - MongoDB connection errors prevent API startup.
 - Unexpected API errors return generic messages; diagnostic details remain server-side.
 
-## Before production
-Implement authenticated identity, tenant-scoped authorization, role-based access, rate limiting, structured redacted logs, request correlation, secret rotation, TLS, backup/restore validation, security testing and incident response. IPVault M1 has no authenticated IP, licence, renewal or legal matter APIs. Legal deadlines and IP ownership require qualified professional review.
+## M2 identity and tenant controls
+- Passwords use scrypt with random per-user salts; password hashes are never returned.
+- HMAC-SHA256 access tokens expire after eight hours and are verified with timing-safe signature comparison.
+- Every protected request reloads the active user and role from MongoDB; role and organization are not trusted from client input.
+- Every asset, member and audit query is constrained by the authenticated user's organization ID.
+- Asset references are unique within an organization; lifecycle changes are validated and audited.
+- Member administration is limited to owner/admin; assignable roles cannot create another owner.
+- Audit event fields are immutable at the Mongoose schema layer; no mutation API is exposed.
+
+## Production requirements still outstanding
+Use a unique high-entropy JWT_SECRET, TLS, rate limiting, structured redacted logs, request correlation, secret rotation, backup/restore validation, MFA, refresh-token rotation, password recovery and incident response before production. Multi-organization membership/invitations, legal status verification, document vault, licence/royalty operations and external registry integrations are not part of M2.
