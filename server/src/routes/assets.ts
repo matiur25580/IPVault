@@ -24,21 +24,24 @@ router.post("/",allowRoles("owner","admin","ip_manager","counsel"),asyncHandler(
  res.status(201).json({item:asset});
 }));
 router.get("/:id",asyncHandler(async(req,res)=>{
- if(!Types.ObjectId.isValid(req.params.id)){res.status(400).json({error:{code:"INVALID_ID",message:"Asset ID is invalid"}});return;}
- const item=await IpAsset.findOne({_id:req.params.id,organizationId:req.auth!.organizationId}).lean();
+ const assetId=String(req.params.id??"");
+ if(!Types.ObjectId.isValid(assetId)){res.status(400).json({error:{code:"INVALID_ID",message:"Asset ID is invalid"}});return;}
+ const item=await IpAsset.findOne({_id:assetId,organizationId:req.auth!.organizationId}).lean();
  if(!item){res.status(404).json({error:{code:"ASSET_NOT_FOUND",message:"IP asset was not found"}});return;}res.json({item});
 }));
 router.patch("/:id",allowRoles("owner","admin","ip_manager","counsel"),asyncHandler(async(req,res)=>{
- if(!Types.ObjectId.isValid(req.params.id)){res.status(400).json({error:{code:"INVALID_ID",message:"Asset ID is invalid"}});return;}
+ const assetId=String(req.params.id??"");
+ if(!Types.ObjectId.isValid(assetId)){res.status(400).json({error:{code:"INVALID_ID",message:"Asset ID is invalid"}});return;}
  const parsed=assetSchema.partial().omit({assetCode:true}).safeParse(req.body);if(!parsed.success||Object.keys(parsed.data??{}).length===0){res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Provide valid asset fields to update"}});return;}
- const organizationId=new Types.ObjectId(req.auth!.organizationId);const item=await IpAsset.findOneAndUpdate({_id:req.params.id,organizationId},{$set:{...parsed.data,updatedBy:req.auth!.sub}},{new:true,runValidators:true});
+ const organizationId=new Types.ObjectId(req.auth!.organizationId);const item=await IpAsset.findOneAndUpdate({_id:assetId,organizationId},{$set:{...parsed.data,updatedBy:req.auth!.sub}},{new:true,runValidators:true});
  if(!item){res.status(404).json({error:{code:"ASSET_NOT_FOUND",message:"IP asset was not found"}});return;}
  await AuditEvent.create({organizationId,actorId:req.auth!.sub,action:"ip_asset.updated",entityType:"ip_asset",entityId:item._id.toString(),metadata:{fields:Object.keys(parsed.data)}});
  res.json({item});
 }));
 router.delete("/:id",allowRoles("owner","admin"),asyncHandler(async(req,res)=>{
- if(!Types.ObjectId.isValid(req.params.id)){res.status(400).json({error:{code:"INVALID_ID",message:"Asset ID is invalid"}});return;}
- const organizationId=new Types.ObjectId(req.auth!.organizationId);const item=await IpAsset.findOneAndDelete({_id:req.params.id,organizationId});
+ const assetId=String(req.params.id??"");
+ if(!Types.ObjectId.isValid(assetId)){res.status(400).json({error:{code:"INVALID_ID",message:"Asset ID is invalid"}});return;}
+ const organizationId=new Types.ObjectId(req.auth!.organizationId);const item=await IpAsset.findOneAndDelete({_id:assetId,organizationId});
  if(!item){res.status(404).json({error:{code:"ASSET_NOT_FOUND",message:"IP asset was not found"}});return;}
  await AuditEvent.create({organizationId,actorId:req.auth!.sub,action:"ip_asset.deleted",entityType:"ip_asset",entityId:item._id.toString(),metadata:{assetCode:item.assetCode}});
  res.status(204).send();
