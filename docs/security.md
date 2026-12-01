@@ -19,3 +19,12 @@
 
 ## Production requirements still outstanding
 Use a unique high-entropy JWT_SECRET, TLS, rate limiting, structured redacted logs, request correlation, secret rotation, backup/restore validation, MFA, refresh-token rotation, password recovery and incident response before production. Multi-organization membership/invitations, legal status verification, document vault, licence/royalty operations and external registry integrations are not part of M2.
+
+
+## M4 legal workflow controls
+- Matter, task and evidence metadata queries are organization-scoped from the authenticated persisted user.
+- Linked assets, counterparties and task assignees are validated as members/resources of the same tenant.
+- Matter lifecycle decisions require a reason and are appended to the audit log.
+- Evidence metadata accepts only allowlisted MIME types, declared sizes up to 25 MiB and SHA-256 checksums; this API does not accept file bytes or issue download URLs.
+- Task updates are restricted to the assigned member or legal management roles.
+- Risk scores are deterministic operational indicators with a visible component breakdown, not legal advice or outcome predictions.
