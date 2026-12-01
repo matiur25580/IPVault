@@ -2,7 +2,7 @@ import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
 type User={id:string;name:string;email:string;role:string};type Organization={id:string;name:string};
 type Asset={_id:string;assetCode:string;title:string;type:string;description:string;ownerName:string;creators:string[];businessUnit:string;jurisdictions:string[];applicationNumber:string;registrationNumber:string;filedAt?:string|null;registeredAt?:string|null;renewalDueAt?:string|null;status:string;confidentiality:string};
 type Dashboard={metrics:{total:number;patents:number;trademarks:number;copyrights:number;designs:number;tradeSecrets:number;registered:number;renewalsDue:number};recentActivity:Array<{_id:string;action:string;resourceType:string;details?:{title?:string;assetCode?:string};at:string}>};
-const types=["patent","trademark","copyright","industrial_design","trade_secret"];const statuses=["draft","filed","under_review","registered","opposed","expired","abandoned"];
+const types=["patent","trademark","copyright","industrial_design","trade_secret"];
 const transitions:Record<string,string[]>={draft:["filed","abandoned"],filed:["under_review","registered","abandoned"],under_review:["registered","opposed","abandoned"],opposed:["registered","abandoned"],registered:["expired"],expired:[],abandoned:[]};
 const label=(value:string)=>value.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 const date=(value?:string|null)=>value?new Date(value).toLocaleDateString():"—";
