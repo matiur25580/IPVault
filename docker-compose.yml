@@ -1,0 +1,37 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - ipvault_mongo:/data/db
+    healthcheck:
+      test: ["CMD","mongosh","--quiet","--eval","db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    environment:
+      NODE_ENV: production
+      PORT: 4100
+      CLIENT_ORIGIN: http://localhost:8080
+      MONGODB_URI: mongodb://mongo:27017/ipvault
+    ports:
+      - "4100:4100"
+    depends_on:
+      mongo:
+        condition: service_healthy
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+volumes:
+  ipvault_mongo:
