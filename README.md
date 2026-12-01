@@ -4,16 +4,27 @@
 
 IPVault is designed for corporate legal teams, IP counsel, innovation leaders and licensing managers who need a structured view of patents, trademarks, copyrights, trade secrets, licensing commitments, renewals and infringement matters.
 
-## M1 foundation delivered
-- npm workspaces monorepo with React 19 + TypeScript + Vite client and Express + TypeScript API.
-- MongoDB/Mongoose connection lifecycle and Zod-validated environment configuration.
-- Helmet, restricted CORS, bounded JSON parsing, generic centralized errors and versioned API health endpoint.
-- Responsive IP portfolio intelligence dashboard with clearly illustrative sample data for asset mix, licensing, renewals and legal matters.
-- Dockerfiles, Docker Compose, GitHub Actions CI, architecture/security documentation and product roadmap.
+## Delivered milestones
+
+### M1 — Enterprise foundation
+- TypeScript npm-workspaces monorepo with React 19/Vite client and Express API.
+- MongoDB/Mongoose lifecycle and Zod environment validation.
+- Helmet, restricted CORS, bounded JSON parsing, generic centralized errors and API health endpoint.
+- Responsive IP portfolio intelligence dashboard with illustrative asset mix, licensing, renewal and matter metrics.
+- Dockerfiles, Docker Compose, GitHub Actions CI and architecture/security documentation.
+
+### M2 — Identity and IP asset registry
+- Organization registration/login with scrypt password hashing and expiring HMAC access tokens.
+- Persisted identity, tenant-derived authorization and owner/admin/IP manager/counsel/analyst/viewer roles.
+- Owner/admin member creation and role assignment.
+- Tenant-scoped IP asset register for patents, trademarks, copyrights, industrial designs and trade secrets.
+- Ownership, creator/inventor/author, business unit, jurisdiction, filing/application/registration references, lifecycle and renewal-date metadata.
+- Searchable, filterable, paginated asset register, guarded lifecycle transitions, portfolio metrics and append-only audit events.
+- Authenticated React workspace for organization access, asset registration, status management and audit review.
 
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
-1. Copy `.env.example` to `.env`.
+1. Copy `.env.example` to `.env` and set a unique high-entropy `JWT_SECRET` (at least 32 characters).
 2. Start MongoDB locally or run `docker compose up -d mongo`.
 3. Run `npm install` and `npm run dev`.
 
@@ -23,6 +34,6 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 `npm run typecheck` · `npm test` · `npm run build`
 
 ## Scope boundaries
-M1 is a foundation and portfolio preview, not a legal case-management or IP registry system. Dashboard counts, assets, renewal dates and matter statuses are illustrative only. Authentication, IP asset registration, ownership, licensing agreements, renewal tracking, royalties and infringement case workflows are planned for later milestones. No deployment or external patent/trademark registry integration is included. Legal status and rights should be verified by qualified IP counsel.
+Dashboard figures from M1 are illustrative. M2 establishes identity and the IP asset master; it does not yet implement document/evidence storage, legal status verification, licence agreements, royalty accounting, renewal execution, infringement matters or external patent/trademark registry integrations. No deployment is included. Legal status, ownership and deadlines must be verified by qualified IP counsel.
 
-See `docs/architecture.md`, `docs/security.md` and `docs/roadmap.md`.
+See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md` and `docs/roadmap.md`.
