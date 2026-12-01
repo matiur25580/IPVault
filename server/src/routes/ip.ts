@@ -8,9 +8,9 @@ import {env} from "../config/env.js";
 const scrypt=promisify(scryptCallback);
 const roles=["owner","admin","ip_manager","counsel","analyst","viewer"] as const;
 type Role=typeof roles[number];
-type Session={userId:string;organizationId:string;role:Role;name:string;email:string};
-type AuthRequest=Request&{session?:Session};
-const model=<T>(name:string,schema:Schema<T>)=>(mongoose.models[name] as mongoose.Model<T>|undefined)||mongoose.model<T>(name,schema);
+export type Session={userId:string;organizationId:string;role:Role;name:string;email:string};
+export type AuthRequest=Request&{session?:Session};
+export const model=<T>(name:string,schema:Schema<T>)=>(mongoose.models[name] as mongoose.Model<T>|undefined)||mongoose.model<T>(name,schema);
 const User=model("IPVaultUser",new Schema({name:{type:String,required:true,trim:true},email:{type:String,required:true,lowercase:true,unique:true,index:true},passwordHash:{type:String,required:true},organizationId:{type:Schema.Types.ObjectId,required:true,index:true},role:{type:String,enum:roles,required:true},active:{type:Boolean,default:true}},{timestamps:true}));
 const Organization=model("IPVaultOrganization",new Schema({name:{type:String,required:true,trim:true},slug:{type:String,required:true,unique:true}},{timestamps:true}));
 const assetTypes=["patent","trademark","copyright","industrial_design","trade_secret"] as const;
@@ -22,7 +22,7 @@ const asyncRoute=(fn:(req:AuthRequest,res:Response,next:NextFunction)=>Promise<u
 const hashPassword=async(password:string)=>{const salt=randomBytes(16).toString("hex");const key=await scrypt(password,salt,64) as Buffer;return salt+":"+key.toString("hex");};
 const verifyPassword=async(password:string,stored:string)=>{const [salt,hex]=stored.split(":");if(!salt||!hex)return false;const key=await scrypt(password,salt,64) as Buffer;const expected=Buffer.from(hex,"hex");return key.length===expected.length&&timingSafeEqual(key,expected);};
 const signToken=(id:string)=>{const payload=Buffer.from(JSON.stringify({sub:id,exp:Date.now()+8*60*60*1000})).toString("base64url");return payload+"."+createHmac("sha256",env.JWT_SECRET).update(payload).digest("base64url");};
-const authenticate=asyncRoute(async(req,res,next)=>{
+export const authenticate=asyncRoute(async(req,res,next)=>{
  const raw=req.header("authorization")?.replace(/^Bearer\s+/i,"");if(!raw)return fail(res,401,"UNAUTHENTICATED","Sign in is required");
  const [payload,signature]=raw.split(".");if(!payload||!signature)return fail(res,401,"INVALID_TOKEN","Access token is invalid");
  const expected=createHmac("sha256",env.JWT_SECRET).update(payload).digest(),actual=Buffer.from(signature,"base64url");if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return fail(res,401,"INVALID_TOKEN","Access token is invalid");
@@ -31,8 +31,8 @@ const authenticate=asyncRoute(async(req,res,next)=>{
  const user=await User.findOne({_id:claims.sub,active:true}).select("name email organizationId role");if(!user)return fail(res,401,"SESSION_REVOKED","Account is inactive or unavailable");
  req.session={userId:String(user._id),organizationId:String(user.organizationId),role:user.role as Role,name:user.name,email:user.email};next();
 });
-const permit=(...allowed:Role[])=>(req:AuthRequest,res:Response,next:NextFunction)=>{if(!req.session||!allowed.includes(req.session.role))return fail(res,403,"FORBIDDEN","Your role cannot perform this action");next();};
-const recordAudit=async(req:AuthRequest,action:string,resourceType:string,resourceId:mongoose.Types.ObjectId,details:Record<string,unknown>={})=>Audit.create({organizationId:req.session!.organizationId,actorId:req.session!.userId,action,resourceType,resourceId,details});
+export const permit=(...allowed:Role[])=>(req:AuthRequest,res:Response,next:NextFunction)=>{if(!req.session||!allowed.includes(req.session.role))return fail(res,403,"FORBIDDEN","Your role cannot perform this action");next();};
+export const recordAudit=async(req:AuthRequest,action:string,resourceType:string,resourceId:mongoose.Types.ObjectId,details:Record<string,unknown>={})=>Audit.create({organizationId:req.session!.organizationId,actorId:req.session!.userId,action,resourceType,resourceId,details});
 const duplicate=(error:unknown)=>!!error&&typeof error==="object"&&"code"in error&&(error as {code?:number}).code===11000;
 const transitions:Record<string,string[]>={draft:["filed","abandoned"],filed:["under_review","registered","abandoned"],under_review:["registered","opposed","abandoned"],opposed:["registered","abandoned"],registered:["expired"],expired:[],abandoned:[]};
 export const isAllowedAssetTransition=(from:string,to:string)=>from===to||(transitions[from]??[]).includes(to);

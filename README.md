@@ -22,6 +22,13 @@ IPVault is designed for corporate legal teams, IP counsel, innovation leaders an
 - Searchable, filterable, paginated asset register, guarded lifecycle transitions, portfolio metrics and append-only audit events.
 - Authenticated React workspace for organization access, asset registration, status management and audit review.
 
+### M3 — Licensing and renewal operations
+- Tenant-scoped counterparties and licence agreements linked only to assets in the same organization.
+- Rights scope, territories, exclusivity, effective/expiry dates, notice periods and guarded agreement lifecycle.
+- Renewal, annuity and minimum-guarantee obligations with open/paid/waived controls.
+- Royalty statements calculated deterministically from integer minor currency units and basis-point rates, with approval before payment.
+- Licensing dashboard metrics for active/expiring agreements, obligations and unpaid statements.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 1. Copy `.env.example` to `.env` and set a unique high-entropy `JWT_SECRET` (at least 32 characters).
@@ -36,4 +43,4 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 ## Scope boundaries
 Dashboard figures from M1 are illustrative. M2 establishes identity and the IP asset master; it does not yet implement document/evidence storage, legal status verification, licence agreements, royalty accounting, renewal execution, infringement matters or external patent/trademark registry integrations. No deployment is included. Legal status, ownership and deadlines must be verified by qualified IP counsel.
 
-See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md` and `docs/roadmap.md`.
+See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md` and `docs/roadmap.md`.
