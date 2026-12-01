@@ -29,6 +29,14 @@ IPVault is designed for corporate legal teams, IP counsel, innovation leaders an
 - Royalty statements calculated deterministically from integer minor currency units and basis-point rates, with approval before payment.
 - Licensing dashboard metrics for active/expiring agreements, obligations and unpaid statements.
 
+### M4 — Infringement and legal workflow intelligence
+- Tenant-scoped infringement, opposition, ownership dispute, contract breach and misappropriation matters linked to same-tenant IP assets/counterparties.
+- Guarded matter lifecycle with required decision notes and append-only audit events.
+- Explainable deterministic 0–100 risk scoring with stored component breakdown.
+- Legal task assignment to active tenant members, due dates, priorities and assignee/management status controls.
+- Evidence metadata references to an external vault with MIME allowlist, 25 MB declared-size cap and SHA-256 checksum; no file bytes are uploaded.
+- Risk-ranked legal matter workspace and metrics for open/high-risk cases and overdue tasks.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 1. Copy `.env.example` to `.env` and set a unique high-entropy `JWT_SECRET` (at least 32 characters).
@@ -43,4 +51,4 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 ## Scope boundaries
 Dashboard figures from M1 are illustrative. M2 establishes identity and the IP asset master; it does not yet implement document/evidence storage, legal status verification, licence agreements, royalty accounting, renewal execution, infringement matters or external patent/trademark registry integrations. No deployment is included. Legal status, ownership and deadlines must be verified by qualified IP counsel.
 
-See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md` and `docs/roadmap.md`.
+See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
