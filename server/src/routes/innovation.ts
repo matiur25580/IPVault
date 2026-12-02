@@ -54,7 +54,7 @@ router.use(authenticate);
 
 // M7: jurisdiction-aware prosecution and legal deadline docket.
 router.get("/prosecution/docket",asyncRoute(async(req,res)=>{
- const p=z.object({status:z.enum(["open","completed","cancelled"]).optional(),eventType:z.enum(["filing","office_action","response_deadline","hearing","publication","grant","opposition_deadline","other"]).optional(),assetId:z.string().regex(/^[a-f\\d]{24}$/i).optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(50)}).safeParse(req.query);
+ const p=z.object({status:z.enum(["open","completed","cancelled"]).optional(),eventType:z.enum(["filing","office_action","response_deadline","hearing","publication","grant","opposition_deadline","other"]).optional(),assetId:z.string().regex(/^[a-f\d]{24}$/i).optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(50)}).safeParse(req.query);
  if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Docket filters are invalid"}});
  const filter:Record<string,unknown>={organizationId:req.session!.organizationId};if(p.data.status)filter.status=p.data.status;if(p.data.eventType)filter.eventType=p.data.eventType;if(p.data.assetId)filter.assetId=p.data.assetId;
  const now=new Date(),horizon=new Date(now.getTime()+30*86400000);
@@ -68,7 +68,7 @@ router.get("/prosecution/docket",asyncRoute(async(req,res)=>{
  res.json({data,meta:{page:p.data.page,limit:p.data.limit,total,pages:Math.ceil(total/p.data.limit)},metrics:{open,overdue,dueWithin30Days:dueSoon}});
 }));
 router.post("/prosecution/docket",permit("owner","admin","ip_manager","counsel"),asyncRoute(async(req,res)=>{
- const p=z.object({eventCode:z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9_-]+$/),assetId:z.string().regex(/^[a-f\\d]{24}$/i),eventType:z.enum(["filing","office_action","response_deadline","hearing","publication","grant","opposition_deadline","other"]),title:z.string().trim().min(3).max(180),jurisdiction:z.string().trim().max(3).optional(),occurredAt:z.coerce.date().optional(),dueAt:z.coerce.date().optional(),responsibleCounsel:z.string().trim().max(140).optional(),evidenceReference:z.string().trim().max(500).optional()}).safeParse(req.body);
+ const p=z.object({eventCode:z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9_-]+$/),assetId:z.string().regex(/^[a-f\d]{24}$/i),eventType:z.enum(["filing","office_action","response_deadline","hearing","publication","grant","opposition_deadline","other"]),title:z.string().trim().min(3).max(180),jurisdiction:z.string().trim().max(3).optional(),occurredAt:z.coerce.date().optional(),dueAt:z.coerce.date().optional(),responsibleCounsel:z.string().trim().max(140).optional(),evidenceReference:z.string().trim().max(500).optional()}).safeParse(req.body);
  if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Docket event details are invalid"}});
  if(requiresDocketDeadline(p.data.eventType)&&!p.data.dueAt)return res.status(400).json({error:{code:"DEADLINE_REQUIRED",message:"This prosecution event requires a response or hearing deadline"}});
  const asset=await Asset.findOne({_id:p.data.assetId,organizationId:req.session!.organizationId});if(!asset)return res.status(404).json({error:{code:"ASSET_NOT_FOUND",message:"IP asset not found in this organization"}});
