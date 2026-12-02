@@ -28,3 +28,15 @@ Use a unique high-entropy JWT_SECRET, TLS, rate limiting, structured redacted lo
 - Evidence metadata accepts only allowlisted MIME types, declared sizes up to 25 MiB and SHA-256 checksums; this API does not accept file bytes or issue download URLs.
 - Task updates are restricted to the assigned member or legal management roles.
 - Risk scores are deterministic operational indicators with a visible component breakdown, not legal advice or outcome predictions.
+
+
+## M7 prosecution docket controls
+- Docket events are scoped to the authenticated organization and linked assets are resolved within that same tenant.
+- Formal office-action, response, hearing and opposition-deadline events require a due date. Status completion/cancellation requires a reason and terminal states cannot be reopened.
+- Docket creation and status transitions append organization-scoped audit events. Evidence references are metadata only; no document upload or registry access is provided.
+
+## M8 invention disclosure controls
+- Disclosure records are organization-scoped and immutable technical intake fields preserve the original submitted description.
+- Review decisions require at least 20 characters of rationale; the original submitter is blocked from approving or rejecting their own disclosure.
+- Review outcome, reviewer identity, novelty assessment and commercial-potential triage are audited. Access uses the authenticated tenant context; client-supplied organization identifiers are not accepted.
+- Disclosures are confidential workflow records, not a novelty search or legal opinion. External patent-office and legal-vault integrations are not implemented.
