@@ -46,8 +46,8 @@ const Disclosure=model("IPVaultInventionDisclosure",new Schema({
 },{timestamps:true}).index({organizationId:1,disclosureCode:1},{unique:true}).index({organizationId:1,status:1,createdAt:-1}));
 const deadlineTypes=["office_action","response_deadline","hearing","opposition_deadline"];
 export const requiresDocketDeadline=(type:string)=>deadlineTypes.includes(type);
-export const isAllowedDocketTransition=(from:string,to:string)=>from===to||from==="open"&&["completed","cancelled"].includes(to);
-export const isAllowedDisclosureTransition=(from:string,to:string)=>from===to||({draft:["submitted","withdrawn"],submitted:["under_review","withdrawn"],under_review:["approved","rejected","withdrawn"],approved:[],rejected:[],withdrawn:[]} as Record<string,string[]>)[from]?.includes(to)===true;
+export const isAllowedDocketTransition=(from:string,to:string)=>from==="open"&&["completed","cancelled"].includes(to);
+export const isAllowedDisclosureTransition=(from:string,to:string)=>({draft:["submitted","withdrawn"],submitted:["under_review","withdrawn"],under_review:["approved","rejected","withdrawn"],approved:[],rejected:[],withdrawn:[]} as Record<string,string[]>)[from]?.includes(to)===true;
 export const validateDisclosureReview=(status:string,rationale:string)=>{if(!["approved","rejected"].includes(status))throw new Error("A review decision must be approved or rejected");if(rationale.trim().length<20)throw new Error("Review rationale must contain at least 20 characters");return true;};
 
 router.use(authenticate);
