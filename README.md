@@ -47,6 +47,19 @@ IPVault is designed for corporate legal teams, IP counsel, innovation leaders an
 - Record retain/monetize/strengthen/abandon decisions with mandatory rationale and append-only decision events.
 - Controlled draft → active → completed/cancelled lifecycle; completion requires a decision for every asset.
 
+
+### M7 — Prosecution docket and deadline operations
+- Tenant-scoped prosecution docket events linked to IP assets with jurisdiction, event type, occurred/due dates, responsible counsel and opaque evidence references.
+- Formal office-action, response, hearing and opposition-deadline events require an explicit due date.
+- Open events can be completed or cancelled only with a reasoned outcome; terminal records cannot be reopened.
+- Dashboard metrics surface open, overdue and next-30-day docket items. Every creation and status change is audited.
+
+### M8 — Confidential invention disclosure intake
+- Organization-confidential invention intake captures technical field, problem, proposed solution, inventors, business unit and confidentiality classification.
+- Controlled draft → submitted → under-review → approved/rejected lifecycle, with withdrawal before final decision.
+- Approval/rejection requires a substantive rationale and novelty/commercial-potential assessment; the submitter cannot approve or reject their own disclosure.
+- Decisions are recorded in the append-only audit log. Approval is an internal triage outcome only; it does not create a patent application or establish novelty/patentability.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 1. Copy `.env.example` to `.env` and set a unique high-entropy `JWT_SECRET` (at least 32 characters).
