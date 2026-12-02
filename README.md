@@ -60,6 +60,19 @@ IPVault is designed for corporate legal teams, IP counsel, innovation leaders an
 - Approval/rejection requires a substantive rationale and novelty/commercial-potential assessment; the submitter cannot approve or reject their own disclosure.
 - Decisions are recorded in the append-only audit log. Approval is an internal triage outcome only; it does not create a patent application or establish novelty/patentability.
 
+
+### M9 — Chain-of-title transfer governance
+- Tenant-scoped assignment/ownership transfer proposals capture asset snapshot, transferor/transferee, instrument reference, effective date, rationale and secure evidence pointer.
+- Transferor must match the recorded owner; duplicate pending proposals per asset are blocked.
+- Independent owner/admin/counsel review records or rejects the proposal with a substantive reason. A recorded transfer conditionally updates the asset owner and appends an audit event.
+- Recorded transfer history is queryable as an asset chain. This internal workflow does not validate signatures or legal ownership.
+
+### M10 — Versioned IP evidence metadata register
+- Register asset-linked evidence metadata with category, title, approved MIME type, declared size, SHA-256 checksum, confidentiality, validity dates and version.
+- Secure external references only (`vault://` or HTTPS); 25 MiB declared-size limit and MIME allowlist.
+- Sequential versions retain prior metadata and mark the previous version superseded; evidence codes cannot move between assets.
+- No document bytes, upload endpoint, scanning or download URL is provided.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 1. Copy `.env.example` to `.env` and set a unique high-entropy `JWT_SECRET` (at least 32 characters).
@@ -74,4 +87,4 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 ## Scope boundaries
 Dashboard figures from M1 are illustrative. M2 establishes identity and the IP asset master; it does not yet implement document/evidence storage, legal status verification, licence agreements, royalty accounting, renewal execution, infringement matters or external patent/trademark registry integrations. No deployment is included. Legal status, ownership and deadlines must be verified by qualified IP counsel.
 
-See `docs/m5-m6-portfolio-intelligence-governance.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
+See `docs/m9-m10-ownership-evidence-governance.md`, `docs/m5-m6-portfolio-intelligence-governance.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
