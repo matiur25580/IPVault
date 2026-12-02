@@ -17,3 +17,8 @@ IPVault is a TypeScript npm-workspaces monorepo with a React/Vite client and Exp
 6. Immutable audit trail, document metadata and portfolio reporting.
 
 M1 metrics and records in the dashboard are illustrative only; no legal status or rights ownership is inferred from them.
+
+
+## M7/M8 innovation domains
+- Prosecution docket events are stored independently from the asset master and reference an organization-scoped IP asset. Due-date reporting is operational and manually maintained.
+- Invention disclosures are separate confidential intake records. They do not automatically become patent assets; counsel must make a separate documented decision and proceed through the existing asset registry workflow.
