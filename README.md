@@ -88,3 +88,44 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 Dashboard figures from M1 are illustrative. M2 establishes identity and the IP asset master; it does not yet implement document/evidence storage, legal status verification, licence agreements, royalty accounting, renewal execution, infringement matters or external patent/trademark registry integrations. No deployment is included. Legal status, ownership and deadlines must be verified by qualified IP counsel.
 
 See `docs/m9-m10-ownership-evidence-governance.md`, `docs/m5-m6-portfolio-intelligence-governance.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
+
+
+---
+
+## Product brief and intended users
+IPVault serves corporate legal departments, IP counsel, patent/trademark managers, innovation leaders, licensing teams, finance reviewers and portfolio analysts. It organizes IP assets, licensing economics, renewals, legal matters, prosecution deadlines, invention intake, ownership transfers and evidence metadata.
+
+## Enterprise capability map
+- Tenant-scoped IP asset registry across patents, trademarks, copyright, designs and trade secrets.
+- Licensing agreements, obligations and deterministic royalty statements.
+- Infringement/legal matter workflows, explainable risk and assigned tasks.
+- Portfolio health scoring and fixed-snapshot governance reviews.
+- Prosecution docket, confidential invention disclosure and independent triage.
+- Chain-of-title transfer governance and versioned evidence metadata references.
+
+## Architecture and quality
+React/TypeScript/Vite, Express/TypeScript and MongoDB/Mongoose with validated API boundaries and tenant-scoped authorization. Preserve integer minor-unit currency arithmetic, immutable decision history, independent review and evidence version lineage. Run typecheck, tests and build; verify CI independently.
+
+## Legal and evidence boundaries
+Portfolio scores and risk bands are deterministic operational indicators, not legal opinions or valuation. Internal transfer records do not validate signatures or establish legal title. Invention approval does not create a patent application or establish novelty. Evidence pointers are metadata only; the app does not upload, scan or serve document bytes. Legal status and deadlines require verification by qualified IP counsel.
+
+## Illustrative dashboard gallery
+These 12 vertically arranged panels are **illustrative mockups** with fictional IP assets and financial figures. They are not production captures, official registry data or evidence of external patent-office integrations.
+
+![IPVault twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+
+1. **IP portfolio overview** — Portfolio composition, jurisdiction coverage and upcoming decisions.
+2. **Asset registry and lifecycle** — Patents, trademarks, copyright and trade-secret metadata.
+3. **Licensing agreement workspace** — Rights, territories, exclusivity and agreement lifecycle.
+4. **Renewal and obligation calendar** — Renewal, annuity and minimum-guarantee obligations.
+5. **Royalty statement reconciliation** — Deterministic royalty calculation and approval state.
+6. **Infringement matter command** — Legal matters, risk components, tasks and deadlines.
+7. **Portfolio health intelligence** — Explainable asset health scores and portfolio distribution.
+8. **Governance review cycles** — Asset snapshot, retain/monetize/strengthen/abandon decisions.
+9. **Prosecution docket and deadlines** — Counsel-owned office actions, responses and hearing deadlines.
+10. **Invention disclosure intake** — Confidential submissions, independent review and rationale.
+11. **Chain-of-title transfer review** — Transfer proposals, independent approval and ownership history.
+12. **Versioned evidence metadata vault** — Evidence references, checksums, confidentiality and version lineage.
+
+## Roadmap and production readiness
+The milestone sections above define delivered functionality. Future candidates include official IP registry adapters, secure evidence-vault integration, deadline notifications, advanced rights/territory analytics, observability, resilience testing and independent legal/security review. These are not claimed as implemented.
