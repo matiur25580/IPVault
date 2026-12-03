@@ -1,0 +1,8 @@
+export const integrationProviders=["patent_registry","trademark_registry","approved_vault"] as const;
+export const integrationReviewStates=["pending","approved","rejected"] as const;
+export type IntegrationReviewState=typeof integrationReviewStates[number];
+export type IntegrationReadinessInput={endpointUrl:string;credentialSecretReference:string;contractVersion:string;operationalOwner:string;legalReviewStatus:IntegrationReviewState;dataContractStatus:IntegrationReviewState};
+export function isSafeIntegrationEndpoint(value:string):boolean{try{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password&&url.hostname.length>0&&url.href.length<=500;}catch{return false;}}
+export function isSecretReference(value:string):boolean{return /^vault:\/\/[A-Za-z0-9._/-]{3,240}$/.test(value)&&!value.includes("..");}
+export function integrationReadinessBlockers(input:IntegrationReadinessInput):string[]{const blockers:string[]=[];if(!isSafeIntegrationEndpoint(input.endpointUrl))blockers.push("A valid HTTPS provider endpoint is required");if(!isSecretReference(input.credentialSecretReference))blockers.push("A vault secret reference is required; raw credentials are never accepted");if(!input.contractVersion.trim())blockers.push("A versioned provider data contract is required");if(!input.operationalOwner.trim())blockers.push("An accountable operational owner is required");if(input.legalReviewStatus!=="approved")blockers.push("Legal review must be approved");if(input.dataContractStatus!=="approved")blockers.push("Provider data contract review must be approved");return blockers;}
+export function reconciliationPlanState(blockers:string[]):"blocked"|"ready_for_operator"{return blockers.length?"blocked":"ready_for_operator";}
