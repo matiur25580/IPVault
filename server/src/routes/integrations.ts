@@ -1,6 +1,7 @@
 import {Router,type Request,type Response,type NextFunction} from "express";import mongoose,{Schema} from "mongoose";import {z} from "zod";
 import {Asset,authenticate,permit,recordAudit,type AuthRequest,model} from "./ip.js";
-import {integrationProviders,integrationReviewStates,integrationReadinessBlockers,reconciliationPlanState,isSafeIntegrationEndpoint,isSecretReference,isCompatibleIntegrationAction} from "../integration-readiness.js";
+import {integrationProviders,integrationReviewStates,integrationReadinessBlockers,reconciliationPlanState,isSafeIntegrationEndpoint,isSecretReference,isCompatibleIntegrationAction,type IntegrationReadinessInput} from "../integration-readiness.js";
+import { evaluatePlanReadinessDrift } from "../integration-readiness-drift.js";
 const router=Router();const asyncRoute=(fn:(req:AuthRequest,res:Response,next:NextFunction)=>Promise<unknown>)=>(req:Request,res:Response,next:NextFunction)=>{void fn(req as AuthRequest,res,next).catch(next);};
 const Profile=model("IPVaultExternalIntegrationProfile",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,index:true,immutable:true},profileCode:{type:String,required:true,uppercase:true,trim:true,immutable:true},providerType:{type:String,enum:integrationProviders,required:true,immutable:true},jurisdiction:{type:String,uppercase:true,trim:true,default:"",immutable:true},endpointUrl:{type:String,required:true,trim:true},credentialSecretReference:{type:String,required:true,trim:true},contractVersion:{type:String,required:true,trim:true},operationalOwner:{type:String,required:true,trim:true},legalReviewStatus:{type:String,enum:integrationReviewStates,default:"pending"},dataContractStatus:{type:String,enum:integrationReviewStates,default:"pending"},status:{type:String,enum:["draft","ready","disabled"],default:"draft"}},{timestamps:true}).index({organizationId:1,profileCode:1},{unique:true}).index({organizationId:1,providerType:1,status:1}));
 const Plan=model("IPVaultRegistryReconciliationPlan",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,index:true,immutable:true},planCode:{type:String,required:true,uppercase:true,trim:true,immutable:true},profileId:{type:Schema.Types.ObjectId,required:true,immutable:true},profileCode:{type:String,required:true,immutable:true},assetId:{type:Schema.Types.ObjectId,required:true,immutable:true},assetCode:{type:String,required:true,immutable:true},action:{type:String,enum:["registry_metadata_reconciliation","vault_reference_verification"],required:true,immutable:true},state:{type:String,enum:["blocked","ready_for_operator"],required:true,default:"blocked"},blockers:{type:[String],default:[],immutable:true},requestedBy:{type:Schema.Types.ObjectId,required:true,immutable:true},cancelledAt:{type:Date,default:null},cancelledBy:{type:Schema.Types.ObjectId,default:null},cancellationReason:{type:String,default:""}},{timestamps:true}).index({organizationId:1,planCode:1},{unique:true}).index({organizationId:1,state:1,createdAt:-1}).index({organizationId:1,profileId:1,createdAt:-1}));
@@ -11,3 +12,36 @@ router.patch("/integrations/profiles/:id/readiness",permit("owner","admin","coun
 router.post("/integrations/reconciliation-plans",permit("owner","admin","ip_manager","counsel"),asyncRoute(async(req,res)=>{const p=z.object({planCode:z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9_-]+$/),profileId:z.string().regex(/^[a-f\d]{24}$/i),assetId:z.string().regex(/^[a-f\d]{24}$/i),action:z.enum(["registry_metadata_reconciliation","vault_reference_verification"])}).safeParse(req.body);if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Reconciliation plan details are invalid"}});const [profile,asset]=await Promise.all([Profile.findOne({_id:p.data.profileId,organizationId:req.session!.organizationId}),Asset.findOne({_id:p.data.assetId,organizationId:req.session!.organizationId}).select("assetCode title")]);if(!profile||!asset)return res.status(404).json({error:{code:"INTEGRATION_OR_ASSET_NOT_FOUND",message:"Integration profile or IP asset not found in this organization"}});if(!isCompatibleIntegrationAction(profile.providerType,p.data.action))return res.status(400).json({error:{code:"INCOMPATIBLE_INTEGRATION_ACTION",message:"The requested reconciliation action is not supported by this provider type"}});const blockers=integrationReadinessBlockers(profile);const state=reconciliationPlanState(blockers);try{const data=await Plan.create({organizationId:req.session!.organizationId,planCode:p.data.planCode.toUpperCase(),profileId:profile._id,profileCode:profile.profileCode,assetId:asset._id,assetCode:asset.assetCode,action:p.data.action,state,blockers,requestedBy:req.session!.userId});await recordAudit(req,"integration.reconciliation_plan_created","reconciliation_plan",data._id,{planCode:data.planCode,profileCode:profile.profileCode,assetCode:asset.assetCode,state,blockers});res.status(201).json({data,execution:{performed:false,message:"Plan recorded only. No external registry or vault request was sent."}});}catch(error){if(error&&typeof error==="object"&&"code"in error&&(error as {code:number}).code===11000)return res.status(409).json({error:{code:"PLAN_CODE_EXISTS",message:"Reconciliation plan code already exists"}});throw error;}}));
 router.get("/integrations/reconciliation-plans",asyncRoute(async(req,res)=>{const p=z.object({state:z.enum(["blocked","ready_for_operator"]).optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).safeParse(req.query);if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Plan filters are invalid"}});const filter:Record<string,unknown>={organizationId:req.session!.organizationId};if(p.data.state)filter.state=p.data.state;const [data,total]=await Promise.all([Plan.find(filter).sort({createdAt:-1}).skip((p.data.page-1)*p.data.limit).limit(p.data.limit).lean(),Plan.countDocuments(filter)]);res.json({data,meta:{page:p.data.page,limit:p.data.limit,total,pages:Math.ceil(total/p.data.limit)}});}));
 export const integrationsRouter=router;
+
+router.get("/integrations/reconciliation-plans/readiness",asyncRoute(async(req,res)=>{
+ const p=z.object({
+  state:z.enum(["blocked","ready_for_operator"]).optional(),
+  profileId:z.string().regex(/^[a-f\\d]{24}$/i).optional(),
+  page:z.coerce.number().int().min(1).default(1),
+  limit:z.coerce.number().int().min(1).max(100).default(25)
+ }).strict().safeParse(req.query);
+ if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Readiness report filters are invalid"}});
+ const filter:Record<string,unknown>={organizationId:req.session!.organizationId};
+ if(p.data.state)filter.state=p.data.state;
+ if(p.data.profileId)filter.profileId=p.data.profileId;
+ const [plans,total]=await Promise.all([
+  Plan.find(filter).sort({createdAt:-1,_id:1}).skip((p.data.page-1)*p.data.limit).limit(p.data.limit).lean(),
+  Plan.countDocuments(filter)
+ ]);
+ const profileIds=plans.map(plan=>plan.profileId);
+ const profiles=await Profile.find({_id:{$in:profileIds},organizationId:req.session!.organizationId}).lean();
+ const byId=new Map(profiles.map(profile=>[String(profile._id),profile]));
+ const data=plans.map(plan=>{
+  const profile=byId.get(String(plan.profileId));
+  const current=profile
+   ? {status:profile.status as "draft"|"ready"|"disabled",blockers:[...integrationReadinessBlockers(profile as unknown as IntegrationReadinessInput),...(profile.status==="disabled"?["Provider profile is disabled"]:[])]}
+   : {status:"disabled" as const,blockers:["Provider profile is unavailable in this organization"]};
+  return {
+   planCode:plan.planCode,profileCode:plan.profileCode,assetCode:plan.assetCode,
+   action:plan.action,snapshotState:plan.state,snapshotBlockers:plan.blockers,
+   ...evaluatePlanReadinessDrift({state:plan.state,blockers:plan.blockers},current),
+   createdAt:plan.createdAt
+  };
+ });
+ res.json({data,meta:{page:p.data.page,limit:p.data.limit,total,pages:Math.ceil(total/p.data.limit)},execution:{performed:false,message:"Read-only readiness comparison; no external requests or plan mutations were performed."}});
+}));
