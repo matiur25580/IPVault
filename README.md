@@ -88,3 +88,11 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 Dashboard figures from M1 are illustrative. M2 establishes identity and the IP asset master; it does not yet implement document/evidence storage, legal status verification, licence agreements, royalty accounting, renewal execution, infringement matters or external patent/trademark registry integrations. No deployment is included. Legal status, ownership and deadlines must be verified by qualified IP counsel.
 
 See `docs/m9-m10-ownership-evidence-governance.md`, `docs/m5-m6-portfolio-intelligence-governance.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
+
+
+## M11 — External registry and vault integration readiness
+- Tenant-scoped provider profiles with HTTPS endpoints, secret-manager references, versioned contracts and legal/data-contract readiness gates.
+- Reconciliation plans record explicit blockers or readiness for operator review; no remote calls or synchronization are performed.
+- No raw credentials, external vault byte access or official registry verification is implemented.
+
+See `docs/m11-registry-integration-readiness.md`.
