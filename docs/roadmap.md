@@ -20,3 +20,7 @@ Tenant-scoped provider profiles, HTTPS endpoint validation, secret-manager refer
 
 ## Explicit boundaries
 IPVault is not legal advice, a novelty search, patentability opinion or official ownership/status verification. No patent-office/court synchronization, document-byte storage, external vault access or deployment is included.
+
+
+## M13 — IP ownership change reconciliation & exception review
+Tenant-scoped reconciliation snapshots, deterministic ready/evidence-gap/conflict classification, provider contract version capture, independent legal/IP review, append-only case history and stale-source/concurrent-decision protection. Internal approval does not change ownership or contact external registries.
