@@ -15,8 +15,8 @@ Jurisdiction-aware prosecution docket and confidential invention disclosure with
 ## M9–M10 — Ownership provenance and evidence governance (merged)
 Chain-of-title transfer proposals with independent decisions, conditional owner updates and append-only audit; versioned evidence metadata register with secure external references, checksums, classification and retained superseded versions.
 
-## M11 — External registry and vault integration boundary (planned)
-Design provider adapters and reconciliation queues only after external registry/vault credentials, legal review, data contracts and operational ownership are available. No integration is claimed until implemented and tested.
+## M11 — External registry and vault integration readiness (implemented)
+Tenant-scoped provider profiles, HTTPS endpoint validation, secret-manager references (no raw credentials), versioned data contracts, legal/data-contract approval gates, accountable operational ownership and immutable reconciliation plans with explicit blocked/ready-for-operator states. No outbound calls or external synchronization are performed; provider-specific adapters remain gated on real credentials, legal authorization and operational ownership.
 
 ## Explicit boundaries
 IPVault is not legal advice, a novelty search, patentability opinion or official ownership/status verification. No patent-office/court synchronization, document-byte storage, external vault access or deployment is included.
