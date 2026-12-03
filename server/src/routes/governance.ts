@@ -48,6 +48,63 @@ const Evidence=model("IPVaultEvidenceRecord",new Schema({
 export const isValidEvidenceReference=(value:string)=>/^(vault:\/\/|https:\/\/)[^\s<>]{6,490}$/i.test(value)&&!/[\u0000-\u001f]/.test(value);
 export const isValidSha256=(value:string)=>/^[a-f0-9]{64}$/i.test(value);
 export const isValidOwnershipDecision=(from:string,to:string,actorId:string,proposerId:string)=>from==="proposed"&&["recorded","rejected"].includes(to)&&actorId!==proposerId;
+const RegistryProfile=model("IPVaultExternalIntegrationProfile",new Schema({
+ organizationId:{type:Schema.Types.ObjectId,required:true,index:true},
+ profileCode:{type:String,required:true,uppercase:true,trim:true},
+ providerType:{type:String,required:true},
+ jurisdiction:{type:String,uppercase:true,trim:true,default:""},
+ contractVersion:{type:String,required:true,trim:true},
+ status:{type:String,enum:["draft","ready","disabled"],default:"draft"}
+}));
+const Reconciliation=model("IPVaultOwnershipReconciliation",new Schema({
+ organizationId:{type:Schema.Types.ObjectId,required:true,index:true,immutable:true},
+ caseCode:{type:String,required:true,uppercase:true,trim:true,immutable:true},
+ assetId:{type:Schema.Types.ObjectId,required:true,immutable:true},
+ assetCode:{type:String,required:true,immutable:true},
+ assetTitle:{type:String,required:true,immutable:true},
+ transferId:{type:Schema.Types.ObjectId,required:true,immutable:true},
+ transferCode:{type:String,required:true,immutable:true},
+ expectedOwner:{type:String,required:true,immutable:true},
+ proposedOwner:{type:String,required:true,immutable:true},
+ transferDecision:{type:String,required:true,immutable:true},
+ jurisdiction:{type:String,required:true,uppercase:true,immutable:true},
+ evidenceReferences:{type:[Schema.Types.Mixed],default:[],immutable:true},
+ profileId:{type:Schema.Types.ObjectId,required:true,immutable:true},
+ profileCode:{type:String,required:true,immutable:true},
+ providerType:{type:String,required:true,immutable:true},
+ profileContractVersion:{type:String,required:true,immutable:true},
+ profileStatus:{type:String,required:true,immutable:true},
+ classification:{type:String,enum:["ready_for_review","evidence_gap","conflict"],required:true,immutable:true},
+ blockers:{type:[String],default:[],immutable:true},
+ status:{type:String,enum:["ready_for_review","evidence_gap","conflict","approved_internal","rejected_internal"],required:true},
+ createdBy:{type:Schema.Types.ObjectId,required:true,immutable:true},
+ createdByName:{type:String,required:true,immutable:true},
+ reviewedBy:{type:Schema.Types.ObjectId,default:null},
+ reviewedByName:{type:String,default:""},
+ reviewedAt:{type:Date,default:null},
+ decisionNote:{type:String,default:"",trim:true},
+ caseVersion:{type:Number,default:1,min:1}
+},{timestamps:true}).index({organizationId:1,caseCode:1},{unique:true}).index({organizationId:1,status:1,createdAt:-1}).index({organizationId:1,assetId:1,createdAt:-1}).index({organizationId:1,jurisdiction:1,status:1}).index({organizationId:1,profileId:1,status:1}));
+const ReconciliationEvent=model("IPVaultOwnershipReconciliationEvent",new Schema({
+ organizationId:{type:Schema.Types.ObjectId,required:true,immutable:true,index:true},
+ caseId:{type:Schema.Types.ObjectId,required:true,immutable:true,index:true},
+ sequence:{type:Number,required:true,immutable:true},
+ action:{type:String,enum:["case_created","approved_internal","rejected_internal"],required:true,immutable:true},
+ actorId:{type:Schema.Types.ObjectId,required:true,immutable:true},
+ actorName:{type:String,required:true,immutable:true},
+ rationale:{type:String,default:"",trim:true,immutable:true},
+ occurredAt:{type:Date,required:true,immutable:true}
+},{versionKey:false}).index({organizationId:1,caseId:1,sequence:1},{unique:true}).index({organizationId:1,caseId:1,occurredAt:1}));
+export const classifyOwnershipReconciliation=(input:{expectedOwner:string;proposedOwner:string;transferDecision:string;evidenceCount:number;profileStatus:string})=>{
+ const blockers:string[]=[];
+ if(input.transferDecision!=="recorded"||input.expectedOwner.trim().toLowerCase()!==input.proposedOwner.trim().toLowerCase())blockers.push("Recorded transfer and current asset owner conflict");
+ if(input.evidenceCount<1)blockers.push("No active assignment evidence metadata is linked to the asset");
+ if(input.profileStatus!=="ready")blockers.push("Registry provider profile is not ready for operator review");
+ return {classification:blockers.some(x=>x.includes("conflict"))?"conflict" as const:blockers.length?"evidence_gap" as const:"ready_for_review" as const,blockers};
+};
+export const isIndependentReconciliationReviewer=(reviewerId:string,creatorId:string,transferProposerId:string)=>reviewerId!==creatorId&&reviewerId!==transferProposerId;
+const appendReconciliationEvent=async(input:{organizationId:string;caseId:mongoose.Types.ObjectId;sequence:number;action:"case_created"|"approved_internal"|"rejected_internal";actorId:string;actorName:string;rationale:string})=>ReconciliationEvent.create({...input,occurredAt:new Date()});
+
 
 router.use(authenticate);
 
@@ -115,5 +172,67 @@ router.post("/evidence/register",permit("owner","admin","ip_manager","counsel"),
   await recordAudit(req,"evidence.version_registered","ip_evidence",data._id,{evidenceCode:data.evidenceCode,version:data.version,assetCode:asset.assetCode,sha256:data.sha256});
   res.status(201).json({data});
  }catch(error){if(error&&typeof error==="object"&&"code"in error&&(error as {code:number}).code===11000)return res.status(409).json({error:{code:"EVIDENCE_VERSION_EXISTS",message:"Evidence version already exists"}});throw error;}
+}));
+
+router.get("/ownership/reconciliations",asyncRoute(async(req,res)=>{
+ const p=z.object({assetId:z.string().regex(/^[a-f\\d]{24}$/i).optional(),jurisdiction:z.string().trim().min(2).max(3).optional(),providerType:z.string().trim().min(2).max(60).optional(),status:z.enum(["ready_for_review","evidence_gap","conflict","approved_internal","rejected_internal"]).optional(),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)}).strict().safeParse(req.query);
+ if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Reconciliation filters are invalid"}});
+ const filter:Record<string,unknown>={organizationId:req.session!.organizationId};
+ if(p.data.assetId)filter.assetId=p.data.assetId;if(p.data.jurisdiction)filter.jurisdiction=p.data.jurisdiction.toUpperCase();if(p.data.providerType)filter.providerType=p.data.providerType;if(p.data.status)filter.status=p.data.status;
+ const [data,total]=await Promise.all([Reconciliation.find(filter).sort({createdAt:-1,_id:1}).skip((p.data.page-1)*p.data.limit).limit(p.data.limit).lean(),Reconciliation.countDocuments(filter)]);
+ res.json({data,meta:{page:p.data.page,limit:p.data.limit,total,pages:Math.ceil(total/p.data.limit)}});
+}));
+router.post("/ownership/reconciliations",permit("owner","admin","ip_manager","counsel"),asyncRoute(async(req,res)=>{
+ const p=z.object({caseCode:z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9_-]+$/),assetId:z.string().regex(/^[a-f\\d]{24}$/i),transferId:z.string().regex(/^[a-f\\d]{24}$/i),profileId:z.string().regex(/^[a-f\\d]{24}$/i),jurisdiction:z.string().trim().length(2).regex(/^[A-Za-z]{2}$/)}).strict().safeParse(req.body);
+ if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Asset, recorded transfer, provider profile and two-letter jurisdiction are required"}});
+ const [asset,transfer,profile]=await Promise.all([
+  Asset.findOne({_id:p.data.assetId,organizationId:req.session!.organizationId}).select("assetCode title ownerName jurisdictions"),
+  Transfer.findOne({_id:p.data.transferId,organizationId:req.session!.organizationId,assetId:p.data.assetId}),
+  RegistryProfile.findOne({_id:p.data.profileId,organizationId:req.session!.organizationId})
+ ]);
+ if(!asset||!transfer||!profile)return res.status(404).json({error:{code:"RECONCILIATION_SOURCE_NOT_FOUND",message:"Asset, transfer or registry profile was not found in this organization"}});
+ if(transfer.status!=="recorded")return res.status(409).json({error:{code:"TRANSFER_NOT_RECORDED",message:"Only a recorded chain-of-title transfer can be reconciled"}});
+ if(!asset.jurisdictions?.includes(p.data.jurisdiction.toUpperCase()))return res.status(400).json({error:{code:"JURISDICTION_MISMATCH",message:"Jurisdiction must be present on the selected IP asset"}});
+ if(profile.jurisdiction&&profile.jurisdiction!==p.data.jurisdiction.toUpperCase())return res.status(400).json({error:{code:"PROFILE_JURISDICTION_MISMATCH",message:"Registry profile jurisdiction does not match the reconciliation jurisdiction"}});
+ const evidence=await Evidence.find({organizationId:req.session!.organizationId,assetId:asset._id,category:"assignment",status:"active"}).sort({createdAt:-1}).select("evidenceCode version externalReference sha256 confidentiality").lean();
+ const assessment=classifyOwnershipReconciliation({expectedOwner:asset.ownerName,proposedOwner:transfer.toOwner,transferDecision:transfer.status,evidenceCount:evidence.length,profileStatus:profile.status});
+ try{
+  const data=await Reconciliation.create({organizationId:req.session!.organizationId,caseCode:p.data.caseCode.toUpperCase(),assetId:asset._id,assetCode:asset.assetCode,assetTitle:asset.title,transferId:transfer._id,transferCode:transfer.transferCode,expectedOwner:asset.ownerName,proposedOwner:transfer.toOwner,transferDecision:transfer.status,transferEvidenceReference:transfer.evidenceReference,jurisdiction:p.data.jurisdiction.toUpperCase(),evidenceReferences:evidence.map(item=>({evidenceCode:item.evidenceCode,version:item.version,externalReference:item.externalReference,sha256:item.sha256,confidentiality:item.confidentiality})),profileId:profile._id,profileCode:profile.profileCode,providerType:profile.providerType,profileContractVersion:profile.contractVersion,profileStatus:profile.status,classification:assessment.classification,blockers:assessment.blockers,status:assessment.classification,createdBy:req.session!.userId,createdByName:req.session!.name,caseVersion:1});
+  await appendReconciliationEvent({organizationId:req.session!.organizationId,caseId:data._id,sequence:1,action:"case_created",actorId:req.session!.userId,actorName:req.session!.name,rationale:"Ownership reconciliation snapshot created"});
+  await recordAudit(req,"ownership.reconciliation_created","ownership_reconciliation",data._id,{caseCode:data.caseCode,assetCode:data.assetCode,classification:data.classification,profileCode:data.profileCode});
+  res.status(201).json({data});
+ }catch(error){if(error&&typeof error==="object"&&"code"in error&&(error as {code:number}).code===11000)return res.status(409).json({error:{code:"RECONCILIATION_CODE_EXISTS",message:"Reconciliation case code already exists"}});throw error;}
+}));
+router.patch("/ownership/reconciliations/:id/decision",permit("owner","admin","counsel"),asyncRoute(async(req,res)=>{
+ if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({error:{code:"INVALID_ID",message:"Reconciliation case identifier is invalid"}});
+ const p=z.object({decision:z.enum(["approved_internal","rejected_internal"]),decisionNote:z.string().trim().min(20).max(1500),expectedVersion:z.coerce.number().int().min(1)}).strict().safeParse(req.body);
+ if(!p.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Decision, rationale and expected case version are required"}});
+ const item=await Reconciliation.findOne({_id:req.params.id,organizationId:req.session!.organizationId});
+ if(!item)return res.status(404).json({error:{code:"RECONCILIATION_NOT_FOUND",message:"Ownership reconciliation case not found"}});
+ const transfer=await Transfer.findOne({_id:item.transferId,organizationId:req.session!.organizationId,assetId:item.assetId});
+ if(!transfer)return res.status(409).json({error:{code:"TRANSFER_SNAPSHOT_UNAVAILABLE",message:"Recorded ownership transfer is no longer available"}});
+ if(!isIndependentReconciliationReviewer(req.session!.userId,String(item.createdBy),String(transfer.proposedBy)))return res.status(403).json({error:{code:"INDEPENDENT_REVIEW_REQUIRED",message:"Reviewer must differ from the reconciliation creator and transfer proposer"}});
+ if(item.status==="approved_internal"||item.status==="rejected_internal")return res.status(409).json({error:{code:"CASE_ALREADY_DECIDED",message:"Reconciliation case is already closed"}});
+ const [asset,profile,evidence]=await Promise.all([
+  Asset.findOne({_id:item.assetId,organizationId:req.session!.organizationId}).select("ownerName"),
+  RegistryProfile.findOne({_id:item.profileId,organizationId:req.session!.organizationId}).select("contractVersion status"),
+  Evidence.find({organizationId:req.session!.organizationId,assetId:item.assetId,category:"assignment",status:"active"}).sort({createdAt:-1}).select("evidenceCode version externalReference sha256 confidentiality").lean()
+ ]);
+ if(!asset||!profile)return res.status(409).json({error:{code:"SOURCE_CHANGED",message:"Asset or provider profile changed; create a fresh reconciliation snapshot"}});
+ const evidenceSnapshot=evidence.map(row=>({evidenceCode:row.evidenceCode,version:row.version,externalReference:row.externalReference,sha256:row.sha256,confidentiality:row.confidentiality}));
+ if(asset.ownerName!==item.expectedOwner||transfer.toOwner!==item.proposedOwner||transfer.status!==item.transferDecision||transfer.evidenceReference!==item.transferEvidenceReference||profile.contractVersion!==item.profileContractVersion||profile.status!==item.profileStatus||JSON.stringify(evidenceSnapshot)!==JSON.stringify(item.evidenceReferences))return res.status(409).json({error:{code:"SNAPSHOT_STALE",message:"Ownership, transfer, provider contract or evidence changed; create a new reconciliation case"}});
+ if(p.data.decision==="approved_internal"&&item.classification!=="ready_for_review")return res.status(409).json({error:{code:"RECONCILIATION_BLOCKED",message:"Only a ready-for-review snapshot can receive internal approval"}});
+ const updated=await Reconciliation.findOneAndUpdate({_id:item._id,organizationId:req.session!.organizationId,status:item.status,caseVersion:p.data.expectedVersion},{$set:{status:p.data.decision,reviewedBy:req.session!.userId,reviewedByName:req.session!.name,reviewedAt:new Date(),decisionNote:p.data.decisionNote},$inc:{caseVersion:1}},{new:true,runValidators:true});
+ if(!updated)return res.status(409).json({error:{code:"CONCURRENT_DECISION",message:"Another reviewer changed this case; refresh and retry"}});
+ await appendReconciliationEvent({organizationId:req.session!.organizationId,caseId:updated._id,sequence:updated.caseVersion,action:p.data.decision,actorId:req.session!.userId,actorName:req.session!.name,rationale:p.data.decisionNote});
+ await recordAudit(req,"ownership.reconciliation_decided","ownership_reconciliation",updated._id,{caseCode:updated.caseCode,decision:updated.status,decisionNote:updated.decisionNote});
+ res.json({data:updated});
+}));
+router.get("/ownership/reconciliations/:id/events",asyncRoute(async(req,res)=>{
+ if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({error:{code:"INVALID_ID",message:"Reconciliation case identifier is invalid"}});
+ const item=await Reconciliation.findOne({_id:req.params.id,organizationId:req.session!.organizationId}).select("_id");
+ if(!item)return res.status(404).json({error:{code:"RECONCILIATION_NOT_FOUND",message:"Ownership reconciliation case not found"}});
+ const data=await ReconciliationEvent.find({organizationId:req.session!.organizationId,caseId:item._id}).sort({sequence:1}).limit(100).lean();
+ res.json({data});
 }));
 export const governanceRouter=router;
