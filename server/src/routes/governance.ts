@@ -74,7 +74,7 @@ const Reconciliation=model("IPVaultOwnershipReconciliation",new Schema({
  providerType:{type:String,required:true,immutable:true},
  profileContractVersion:{type:String,required:true,immutable:true},
  profileStatus:{type:String,required:true,immutable:true},
- classification:{type:String,enum:["ready_for_review","evidence_gap","conflict","approved_internal","rejected_internal"],required:true},
+ classification:{type:String,enum:["ready_for_review","evidence_gap","conflict"],required:true,immutable:true},
  blockers:{type:[String],default:[],immutable:true},
  status:{type:String,enum:["ready_for_review","evidence_gap","conflict","approved_internal","rejected_internal"],required:true},
  createdBy:{type:Schema.Types.ObjectId,required:true,immutable:true},
@@ -220,7 +220,7 @@ router.patch("/ownership/reconciliations/:id/decision",permit("owner","admin","c
  ]);
  if(!asset||!profile)return res.status(409).json({error:{code:"SOURCE_CHANGED",message:"Asset or provider profile changed; create a fresh reconciliation snapshot"}});
  const evidenceSnapshot=evidence.map(row=>({evidenceCode:row.evidenceCode,version:row.version,externalReference:row.externalReference,sha256:row.sha256,confidentiality:row.confidentiality}));
- if(asset.ownerName!==item.expectedOwner||transfer.toOwner!==item.proposedOwner||transfer.status!==item.transferDecision||profile.contractVersion!==item.profileContractVersion||JSON.stringify(evidenceSnapshot)!==JSON.stringify(item.evidenceReferences))return res.status(409).json({error:{code:"SNAPSHOT_STALE",message:"Ownership, transfer, provider contract or evidence changed; create a new reconciliation case"}});
+ if(asset.ownerName!==item.expectedOwner||transfer.toOwner!==item.proposedOwner||transfer.status!==item.transferDecision||profile.contractVersion!==item.profileContractVersion||profile.status!==item.profileStatus||JSON.stringify(evidenceSnapshot)!==JSON.stringify(item.evidenceReferences))return res.status(409).json({error:{code:"SNAPSHOT_STALE",message:"Ownership, transfer, provider contract or evidence changed; create a new reconciliation case"}});
  if(p.data.decision==="approved_internal"&&item.classification!=="ready_for_review")return res.status(409).json({error:{code:"RECONCILIATION_BLOCKED",message:"Only a ready-for-review snapshot can receive internal approval"}});
  const updated=await Reconciliation.findOneAndUpdate({_id:item._id,organizationId:req.session!.organizationId,status:item.status,caseVersion:p.data.expectedVersion},{$set:{status:p.data.decision,reviewedBy:req.session!.userId,reviewedByName:req.session!.name,reviewedAt:new Date(),decisionNote:p.data.decisionNote},$inc:{caseVersion:1}},{new:true,runValidators:true});
  if(!updated)return res.status(409).json({error:{code:"CONCURRENT_DECISION",message:"Another reviewer changed this case; refresh and retry"}});
