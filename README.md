@@ -90,6 +90,13 @@ Dashboard figures from M1 are illustrative. M2 establishes identity and the IP a
 See `docs/m9-m10-ownership-evidence-governance.md`, `docs/m5-m6-portfolio-intelligence-governance.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-asset-registry.md`, `docs/m3-licensing-renewal.md`, `docs/m4-infringement-legal-workflows.md` and `docs/roadmap.md`.
 
 
+## M11 — External registry and vault integration readiness
+- Tenant-scoped provider profiles with HTTPS endpoints, secret-manager references, versioned contracts and legal/data-contract readiness gates.
+- Reconciliation plans record explicit blockers or readiness for operator review; no remote calls or synchronization are performed.
+- No raw credentials, external vault byte access or official registry verification is implemented.
+
+See `docs/m11-registry-integration-readiness.md`.
+
 ---
 
 ## Product brief and intended users
