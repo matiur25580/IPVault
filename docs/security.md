@@ -40,3 +40,11 @@ Use a unique high-entropy JWT_SECRET, TLS, rate limiting, structured redacted lo
 - Review decisions require at least 20 characters of rationale; the original submitter is blocked from approving or rejecting their own disclosure.
 - Review outcome, reviewer identity, novelty assessment and commercial-potential triage are audited. Access uses the authenticated tenant context; client-supplied organization identifiers are not accepted.
 - Disclosures are confidential workflow records, not a novelty search or legal opinion. External patent-office and legal-vault integrations are not implemented.
+
+
+## M13 ownership reconciliation controls
+- Reconciliation snapshots, source lookups, list filters, evidence references and event histories are tenant-scoped from the authenticated session; asset, transfer and registry profile must all belong to the same organization.
+- Internal approval requires a reviewer distinct from the case creator and original transfer proposer, a rationale, a ready-for-review classification and the expected case version.
+- Asset owner, transfer state, provider contract version and active assignment-evidence snapshot are rechecked before decision; drift and concurrent writes return HTTP 409.
+- Case decisions append immutable events and audit records. Internal approval does not update the IP asset owner.
+- Evidence references remain metadata; no registry, court, patent-office or external vault request is made.
