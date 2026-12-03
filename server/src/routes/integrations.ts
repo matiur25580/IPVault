@@ -1,6 +1,6 @@
 import {Router,type Request,type Response,type NextFunction} from "express";import mongoose,{Schema} from "mongoose";import {z} from "zod";
 import {Asset,authenticate,permit,recordAudit,type AuthRequest,model} from "./ip.js";
-import {integrationProviders,integrationReviewStates,integrationReadinessBlockers,reconciliationPlanState,isSafeIntegrationEndpoint,isSecretReference,isCompatibleIntegrationAction} from "../integration-readiness.js";
+import {integrationProviders,integrationReviewStates,integrationReadinessBlockers,reconciliationPlanState,isSafeIntegrationEndpoint,isSecretReference,isCompatibleIntegrationAction,type IntegrationReadinessInput} from "../integration-readiness.js";
 import { evaluatePlanReadinessDrift } from "../integration-readiness-drift.js";
 const router=Router();const asyncRoute=(fn:(req:AuthRequest,res:Response,next:NextFunction)=>Promise<unknown>)=>(req:Request,res:Response,next:NextFunction)=>{void fn(req as AuthRequest,res,next).catch(next);};
 const Profile=model("IPVaultExternalIntegrationProfile",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,index:true,immutable:true},profileCode:{type:String,required:true,uppercase:true,trim:true,immutable:true},providerType:{type:String,enum:integrationProviders,required:true,immutable:true},jurisdiction:{type:String,uppercase:true,trim:true,default:"",immutable:true},endpointUrl:{type:String,required:true,trim:true},credentialSecretReference:{type:String,required:true,trim:true},contractVersion:{type:String,required:true,trim:true},operationalOwner:{type:String,required:true,trim:true},legalReviewStatus:{type:String,enum:integrationReviewStates,default:"pending"},dataContractStatus:{type:String,enum:integrationReviewStates,default:"pending"},status:{type:String,enum:["draft","ready","disabled"],default:"draft"}},{timestamps:true}).index({organizationId:1,profileCode:1},{unique:true}).index({organizationId:1,providerType:1,status:1}));
@@ -34,7 +34,7 @@ router.get("/integrations/reconciliation-plans/readiness",asyncRoute(async(req,r
  const data=plans.map(plan=>{
   const profile=byId.get(String(plan.profileId));
   const current=profile
-   ? {status:profile.status as "draft"|"ready"|"disabled",blockers:[...integrationReadinessBlockers(profile),...(profile.status==="disabled"?["Provider profile is disabled"]:[])]}
+   ? {status:profile.status as "draft"|"ready"|"disabled",blockers:[...integrationReadinessBlockers(profile as unknown as IntegrationReadinessInput),...(profile.status==="disabled"?["Provider profile is disabled"]:[])]}
    : {status:"disabled" as const,blockers:["Provider profile is unavailable in this organization"]};
   return {
    planCode:plan.planCode,profileCode:plan.profileCode,assetCode:plan.assetCode,
