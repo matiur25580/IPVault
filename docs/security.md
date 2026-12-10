@@ -11,6 +11,7 @@
 ## M2 identity and tenant controls
 - Passwords use scrypt with random per-user salts; password hashes are never returned.
 - HMAC-SHA256 access tokens expire after eight hours and are verified with timing-safe signature comparison.
+- The development JWT fallback is available only outside production; production startup rejects the known fallback, recognizable placeholders and secrets shorter than 32 characters.
 - Every protected request reloads the active user and role from MongoDB; role and organization are not trusted from client input.
 - Every asset, member and audit query is constrained by the authenticated user's organization ID.
 - Asset references are unique within an organization; lifecycle changes are validated and audited.
