@@ -75,7 +75,7 @@ IPVault is designed for corporate legal teams, IP counsel, innovation leaders an
 
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
-1. Copy `.env.example` to `.env` and set a unique high-entropy `JWT_SECRET` (at least 32 characters).
+1. Copy `.env.example` to `.env`. The example JWT value is development-only; production startup rejects the fallback and recognizable placeholder secrets. Configure a unique randomly generated `JWT_SECRET` of at least 32 characters in production.
 2. Start MongoDB locally or run `docker compose up -d mongo`.
 3. Run `npm install` and `npm run dev`.
 
